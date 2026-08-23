@@ -15,6 +15,7 @@
     NS.contextMenus.createMenus();
     NS.messageRouter.setupStreamPorts();
     NS.messageRouter.setupOcrStreamPorts();
+    NS.messageRouter.setupFreeTranslatePorts();
 
     self.chrome.runtime.onInstalled.addListener(() => {
       NS.contextMenus.createMenus();

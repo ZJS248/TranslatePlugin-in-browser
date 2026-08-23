@@ -260,6 +260,87 @@
     });
   }
 
+  /**
+   * 自由翻译 Port（Popup 输入框）：粘贴任意文本或图片，流式翻译。
+   * - message.type === 'text'  -> 走单条文本流式翻译
+   * - message.type === 'image' -> 走流式 OCR 翻译（复用 ocrTranslateImage）
+   * 增量（正文 + 思维链）实时推回，结束推 done。AbortController 随 Port 生命周期。
+   */
+  function setupFreeTranslatePorts() {
+    chrome.runtime.onConnect.addListener((port) => {
+      if (port.name !== 'free-translate') return;
+      let abortController = null;
+      let settled = false;
+
+      const send = (msg) => {
+        try { port.postMessage(msg); } catch (e) { /* ignore */ }
+      };
+
+      port.onMessage.addListener(async (message) => {
+        if (!message || !message.type) return;
+        if (settled || abortController) return; // 一个 Port 只服务一个任务
+
+        const settings = await getSettings(true);
+        abortController = new AbortController();
+        const signal = abortController.signal;
+        const onDelta = (delta) => {
+          if (delta) send({ type: 'delta', delta: String(delta) });
+        };
+        const onReasoning = (delta, total) => {
+          if (delta) send({ type: 'reasoning', delta: String(delta), total: Number(total) || 0 });
+        };
+
+        try {
+          let result;
+          if (message.type === 'image') {
+            if (!message.dataUrl) throw new Error('缺少图片数据');
+            result = await apiClient.ocrTranslateImage(settings, message.dataUrl, message.targetLanguage || settings.targetLanguage, {
+              signal,
+              stream: true,
+              onDelta,
+              onReasoning,
+              showOriginal: message.showOriginal !== false
+            });
+          } else {
+            const text = String(message.text || '').trim();
+            if (!text) throw new Error('缺少要翻译的文本');
+            const messages = [
+              { role: 'system', content: prompts.buildSingleSystemPrompt(settings, settings.targetLanguage) },
+              { role: 'user', content: prompts.buildSingleUserPrompt(text, settings.targetLanguage) }
+            ];
+            result = await apiClient.requestChatCompletion(settings, null, {
+              messages,
+              stream: true,
+              maxTokens: Math.max(1024, Math.min(8000, settings.maxTokens * 2)),
+              timeoutMs: settings.timeoutMs,
+              signal,
+              onDelta,
+              onReasoning
+            });
+          }
+          settled = true;
+          send({ type: 'done', ok: true, result: result.fullText || '' });
+        } catch (err) {
+          settled = true;
+          send({
+            type: 'done',
+            ok: false,
+            error: (err && err.message) ? err.message : String(err),
+            code: (err && err.code) || 'TRANSLATE_ERROR'
+          });
+        }
+      });
+
+      port.onDisconnect.addListener(() => {
+        // Popup 关闭等：中止进行中的请求（双保险，避免后台继续消耗）
+        if (abortController) {
+          try { abortController.abort(); } catch (e) { /* ignore */ }
+          abortController = null;
+        }
+      });
+    });
+  }
+
   function setupStreamPorts() {
     chrome.runtime.onConnect.addListener((port) => {
       if (port.name !== 'translation-stream') return;
@@ -368,5 +449,5 @@
     });
   }
 
-  NS.messageRouter = { handleMessage, setupStreamPorts, setupOcrStreamPorts, getSettings };
+  NS.messageRouter = { handleMessage, setupStreamPorts, setupOcrStreamPorts, setupFreeTranslatePorts, getSettings };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

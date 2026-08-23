@@ -190,4 +190,210 @@
   window.addEventListener('unload', () => {
     if (timer) clearInterval(timer);
   });
+
+  /* ---------------- 自由翻译（粘贴文本 / 图片 -> 流式翻译） ---------------- */
+
+  const free = {
+    input: $('freeInput'),
+    imgWrap: $('freeImageWrap'),
+    img: $('freeImage'),
+    mode: $('freeMode'),
+    think: $('freeThink'),
+    thinkText: $('freeThinkText'),
+    out: $('freeOut'),
+    outText: $('freeOutText'),
+    result: $('freeResult'),
+    resultOrig: $('freeResultOrig'),
+    resultOrigText: $('freeResultOrigText'),
+    resultTransText: $('freeResultTransText'),
+    error: $('freeError'),
+    showOriginal: $('freeShowOriginal'),
+  };
+  let freeImageDataUrl = null;
+  let freePort = null;
+  let freeBusy = false;
+
+  // "显示原文"记忆：与 OCR 窗口共用同一键(ocrShowOriginal)，一处设置两处生效
+  const FREE_SHOW_ORIGINAL_KEY = 'ocrShowOriginal';
+  (function restoreShowOriginal() {
+    try {
+      chrome.storage.local.get(FREE_SHOW_ORIGINAL_KEY, (d) => {
+        const v = d && d[FREE_SHOW_ORIGINAL_KEY];
+        if (typeof v === 'boolean' && free.showOriginal) free.showOriginal.checked = v;
+      });
+    } catch (e) { /* 存储不可用则用默认 */ }
+  })();
+  if (free.showOriginal) {
+    free.showOriginal.addEventListener('change', () => {
+      try {
+        chrome.storage.local.set({ [FREE_SHOW_ORIGINAL_KEY]: free.showOriginal.checked }, () => {});
+      } catch (e) { /* ignore */ }
+    });
+  }
+
+  function freeSetError(msg) {
+    free.error.textContent = msg || '';
+    free.error.classList.toggle('hidden', !msg);
+  }
+
+  function freeSetMode(text) {
+    free.mode.textContent = text || '';
+  }
+
+  function freeResetOutput() {
+    free.think.classList.add('hidden');
+    free.thinkText.textContent = '';
+    free.out.classList.add('hidden');
+    free.outText.textContent = '';
+    free.result.classList.add('hidden');
+    free.resultOrig.classList.add('hidden');
+    free.resultOrigText.textContent = '';
+    free.resultTransText.textContent = '';
+    freeSetError('');
+  }
+
+  function freeSetImage(dataUrl, name) {
+    freeImageDataUrl = dataUrl;
+    free.img.src = dataUrl;
+    free.imgWrap.classList.remove('hidden');
+    freeSetMode(name ? '📷 ' + name : '📷 图片');
+  }
+
+  function freeClearImage() {
+    freeImageDataUrl = null;
+    free.img.src = '';
+    free.imgWrap.classList.add('hidden');
+    freeSetMode('');
+  }
+
+  // Ctrl+V 粘贴：图片优先（转为 dataURL），文本填入输入框
+  free.input.addEventListener('paste', (ev) => {
+    const items = ev.clipboardData && ev.clipboardData.items;
+    if (!items) return;
+    for (const item of items) {
+      if (item.kind === 'file' && /^image\//i.test(item.type || '')) {
+        ev.preventDefault();
+        const file = item.getAsFile();
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => freeSetImage(String(reader.result || ''), file.name || '粘贴图片');
+        reader.readAsDataURL(file);
+        return;
+      }
+    }
+    // 非图片粘贴：让默认行为把文本填进 textarea
+    freeClearImage();
+  });
+
+  $('freeClearImg').addEventListener('click', freeClearImage);
+  $('freeClear').addEventListener('click', () => {
+    free.input.value = '';
+    freeClearImage();
+    freeResetOutput();
+  });
+
+  $('freeTranslate').addEventListener('click', () => {
+    void freeTranslateNow();
+  });
+
+  function freeParseResult(result) {
+    // 有原文开关时可能输出【原文】【译文】；只取译文段优先
+    const text = String(result || '').trim();
+    const m = text.match(/【译文】\s*([\s\S]*)$/i);
+    if (m) return { orig: '', trans: m[1].trim() };
+    const om = text.match(/【原文】\s*([\s\S]*?)(?:\n\s*【译文】|$)/i);
+    if (om) return { orig: om[1].trim(), trans: text.slice(om[0].length).trim() };
+    return { orig: '', trans: text };
+  }
+
+  async function freeTranslateNow() {
+    if (freeBusy) return;
+    const text = (free.input.value || '').trim();
+    const hasImage = !!freeImageDataUrl;
+    if (!text && !hasImage) {
+      freeSetError('请先粘贴文本或图片。');
+      return;
+    }
+    freeBusy = true;
+    $('freeTranslate').disabled = true;
+    freeResetOutput();
+
+    const port = chrome.runtime.connect({ name: 'free-translate' });
+    freePort = port;
+    let settled = false;
+
+    port.onMessage.addListener((msg) => {
+      if (!msg) return;
+      if (msg.type === 'reasoning') {
+        free.think.classList.remove('hidden');
+        free.thinkText.textContent += String(msg.delta || '');
+        if (free.thinkText.textContent.length > 8000) free.thinkText.textContent = free.thinkText.textContent.slice(-8000);
+        free.thinkText.scrollTop = free.thinkText.scrollHeight;
+      } else if (msg.type === 'delta') {
+        free.out.classList.remove('hidden');
+        free.outText.textContent += String(msg.delta || '');
+        free.outText.scrollTop = free.outText.scrollHeight;
+      } else if (msg.type === 'done') {
+        if (settled) return;
+        settled = true;
+        try { port.disconnect(); } catch (e) { /* ignore */ }
+        freePort = null;
+        freeBusy = false;
+        $('freeTranslate').disabled = false;
+        free.think.classList.add('hidden');
+        if (!msg.ok) {
+          freeSetError('翻译失败：' + (msg.error || '未知错误'));
+          return;
+        }
+        const parsed = freeParseResult(msg.result || '');
+        // 原文显示与否跟随开关（图片翻译才有原文；文本翻译通常只有译文）
+        if (free.showOriginal.checked && parsed.orig) {
+          free.resultOrig.classList.remove('hidden');
+          free.resultOrigText.textContent = parsed.orig;
+        } else {
+          free.resultOrig.classList.add('hidden');
+        }
+        free.resultTransText.textContent = parsed.trans || '(空译文)';
+        free.result.classList.remove('hidden');
+        free.out.classList.add('hidden');
+      }
+    });
+
+    port.onDisconnect.addListener(() => {
+      if (settled) return;
+      settled = true;
+      freePort = null;
+      freeBusy = false;
+      $('freeTranslate').disabled = false;
+      free.think.classList.add('hidden');
+      freeSetError('翻译进程已中断，请重试。');
+    });
+
+    try {
+      if (hasImage) {
+        freeSetMode('📷 图片翻译中…');
+        port.postMessage({
+          type: 'image',
+          dataUrl: freeImageDataUrl,
+          showOriginal: free.showOriginal.checked,
+          targetLanguage: undefined // 使用设置里的目标语言
+        });
+      } else {
+        freeSetMode('✍️ 文本翻译中…');
+        port.postMessage({ type: 'text', text });
+      }
+    } catch (err) {
+      settled = true;
+      freeBusy = false;
+      $('freeTranslate').disabled = false;
+      freeSetError('启动翻译失败：' + (err && err.message ? err.message : String(err)));
+    }
+  }
+
+  window.addEventListener('unload', () => {
+    if (freePort) {
+      try { freePort.disconnect(); } catch (e) { /* ignore */ }
+      freePort = null;
+    }
+  });
 })();

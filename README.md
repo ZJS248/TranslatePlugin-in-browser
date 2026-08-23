@@ -19,6 +19,7 @@
 - `MutationObserver`（debounce + maxWait + 去重 + 自身修改防循环）
 - 隐藏内容（`display:none` / 折叠评论 / 未打开 modal）默认不翻译，显示后自动进入队列
 - 图片右键 OCR 翻译：background 优先直接 fetch，失败回退到内容脚本 canvas；结果在独立 OCR 窗口显示，**流式实时预览模型输出（正文 + 思维链）**，支持「显示原文」开关（可关闭原文对照以缩短等待时间）
+- **自由翻译面板（Popup）**：粘贴任意文本或剪贴板图片即可流式翻译，无需进入网页；图片走多模态 OCR，一样支持实时预览与「显示原文」开关（记忆联动）
 - API Key 只存在 background Service Worker，内容脚本和网页永远拿不到
 
 ---
@@ -41,7 +42,7 @@ src/
     mutation-watcher.js       MutationObserver debounce/去重
     visibility-watcher.js     隐藏节点轮询
     image-capture.js          img/video canvas 捕获
-  popup/                      Popup UI
+  popup/                      Popup UI（含自由翻译面板：粘贴文本/图片）
   options/                    设置页
   ocr/                        图片 OCR 结果窗口（流式预览 / 原文开关）
   storage/
@@ -175,6 +176,13 @@ OLLAMA_HOST=127.0.0.1:11434 ollama serve
 
 - 显示：已检测 / 已翻译 / 待翻译 / 失败 / 隐藏、状态（Idle/Scanning/Translating/Completed/Error）、缓存命中
 - 按钮：翻译当前网页、显示原文、显示译文、停止翻译、设置
+- **「✍️ 自由翻译」面板**（页面操作区下方）：
+
+  - 在输入框粘贴/输入任意文本，点「翻译」——流式输出译文；
+  - 直接 `Ctrl+V` 粘贴剪贴板里的图片（PNG/JPG），显示缩略图后可点 ✕ 移除——走多模态 OCR 流式翻译；
+  - 输出过程实时显示「🧠 思考中」（思维链）与「⏳ 输出中…」（正文增量），模型是否在工作一眼可见；
+  - 「显示原文」开关：关闭后只输出译文，等待时间更短；该选择与 OCR 窗口共用同一记忆（`chrome.storage.local` 键 `ocrShowOriginal`），一处设置两处生效；
+  - Popup 关闭自动中断后台翻译请求，不留僵尸任务。
 
 ### 5.3 图片 OCR
 

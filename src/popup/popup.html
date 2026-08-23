@@ -44,6 +44,44 @@
     <button id="retranslate" class="secondary" title="删除本页已保存的翻译缓存，并把页面复位为原文（不会自动重新翻译）">清除本页翻译缓存</button>
   </section>
 
+  <section class="free">
+    <div class="free-head">
+      <span>✍️ 自由翻译</span>
+      <label class="mini-toggle" title="关闭后只输出译文（图片翻译时等待更短)">
+        <input type="checkbox" id="freeShowOriginal" checked /> 显示原文
+      </label>
+    </div>
+    <textarea id="freeInput" rows="4" placeholder="粘贴要翻译的文本；或直接 Ctrl+V 粘贴图片（PNG/JPG）"></textarea>
+    <div id="freeImageWrap" class="free-img hidden">
+      <img id="freeImage" alt="待翻译图片">
+      <button id="freeClearImg" class="free-img-x" title="移除图片">✕</button>
+    </div>
+    <div class="free-row">
+      <button id="freeTranslate" class="primary">翻译</button>
+      <button id="freeClear">清空</button>
+      <span id="freeMode" class="muted small"></span>
+    </div>
+    <div class="free-think hidden" id="freeThink">
+      <div class="free-think-head">🧠 思考中…</div>
+      <pre id="freeThinkText"></pre>
+    </div>
+    <div class="free-out hidden" id="freeOut">
+      <div class="free-out-head">⏳ 输出中…</div>
+      <pre id="freeOutText"></pre>
+    </div>
+    <div class="free-result hidden" id="freeResult">
+      <div class="free-result-orig hidden" id="freeResultOrig">
+        <div class="free-result-label">原文</div>
+        <pre id="freeResultOrigText"></pre>
+      </div>
+      <div class="free-result-trans">
+        <div class="free-result-label">译文</div>
+        <pre id="freeResultTransText"></pre>
+      </div>
+    </div>
+    <div id="freeError" class="error-box hidden"></div>
+  </section>
+
   <section id="queueRow" class="queue-row clickable" title="点击查看队列明细">
     <span>队列</span>
     <span id="queueInfo" class="muted">0 等待 / 0 进行中</span>
