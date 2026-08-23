@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>网页 AI 翻译助手</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <h1>网页 AI 翻译助手</h1>
+    <button id="settings" class="icon-btn" title="设置">⚙</button>
+  </header>
+
+  <section class="page">
+    <div class="label">当前页面</div>
+    <div id="pageTitle" class="page-title">读取中…</div>
+    <div id="pageUrl" class="page-url"></div>
+    <div id="unsupported" class="error hidden">此页面不支持内容脚本（可能是 chrome:// 或扩展商店页面）。</div>
+  </section>
+
+  <section class="stats">
+    <div class="stat"><span id="detected">0</span><label>已检测</label></div>
+    <div class="stat"><span id="translated">0</span><label>已翻译</label></div>
+    <div class="stat"><span id="pending">0</span><label>待翻译</label></div>
+    <div class="stat"><span id="failed">0</span><label>失败</label></div>
+    <div class="stat"><span id="hidden">0</span><label>隐藏</label></div>
+  </section>
+
+  <section class="status-row">
+    <span>状态</span>
+    <span id="statusBadge" class="badge idle">Idle</span>
+    <span id="viewBadge" class="badge view">译文</span>
+  </section>
+
+  <div id="lastError" class="error-box hidden"></div>
+
+  <section class="actions">
+    <button id="translatePage" class="primary">翻译当前网页</button>
+    <div class="row">
+      <button id="showOriginal" title="切换为显示原文（当前已是原文时不可用）">显示原文</button>
+      <button id="showTranslated" title="切换为显示译文（当前已是译文时不可用）">显示译文</button>
+    </div>
+    <button id="stop" class="danger">停止翻译</button>
+    <button id="retranslate" class="secondary" title="删除本页已保存的翻译缓存，并把页面复位为原文（不会自动重新翻译）">清除本页翻译缓存</button>
+  </section>
+
+  <section id="queueRow" class="queue-row clickable" title="点击查看队列明细">
+    <span>队列</span>
+    <span id="queueInfo" class="muted">0 等待 / 0 进行中</span>
+    <span id="queueChevron" class="chevron">▸</span>
+  </section>
+
+  <section id="queuePanel" class="queue-panel hidden">
+    <div class="panel-head">进行中 <span id="qActiveCount" class="count">0</span></div>
+    <ul id="activeList" class="task-list"></ul>
+    <div class="panel-head">等待中 <span id="qWaitingCount" class="count">0</span></div>
+    <div class="muted small" id="qBuffered"></div>
+    <ul id="waitingList" class="task-list"></ul>
+    <div id="queueEmpty" class="muted small">队列为空，没有正在翻译或等待的任务。</div>
+  </section>
+
+  <footer>
+    <span id="model"></span>
+    <span id="cacheHits"></span>
+  </footer>
+
+  <script src="../utils/hash.js"></script>
+  <script src="../utils/logger.js"></script>
+  <script src="../storage/defaults.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

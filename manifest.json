@@ -1,0 +1,69 @@
+{
+  "manifest_version": 3,
+  "name": "网页 AI 翻译助手",
+  "description": "基于 OpenAI-compatible API 的网页 AI 翻译扩展：节点级翻译、流式输出、动态 DOM、缓存恢复、图片 OCR。",
+  "version": "1.0.0",
+  "minimum_chrome_version": "110",
+  "permissions": [
+    "storage",
+    "contextMenus",
+    "scripting",
+    "tabs",
+    "declarativeNetRequest",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "dist/background.js"
+  },
+  "action": {
+    "default_title": "网页 AI 翻译助手",
+    "default_popup": "src/popup/popup.html",
+    "default_icon": {
+      "16": "src/icons/icon16.png",
+      "32": "src/icons/icon32.png",
+      "48": "src/icons/icon48.png",
+      "128": "src/icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "src/icons/icon16.png",
+    "32": "src/icons/icon32.png",
+    "48": "src/icons/icon48.png",
+    "128": "src/icons/icon128.png"
+  },
+  "options_page": "src/options/options.html",
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "src/utils/hash.js",
+        "src/utils/logger.js",
+        "src/utils/dom-utils.js",
+        "src/storage/defaults.js",
+        "src/translation/prompts.js",
+        "src/translation/output-parser.js",
+        "src/translation/priority-queue.js",
+        "src/translation/task-queue.js",
+        "src/content/page-scanner.js",
+        "src/content/mutation-watcher.js",
+        "src/content/visibility-watcher.js",
+        "src/content/image-capture.js",
+        "src/content/content-controller.js",
+        "src/content/content-script.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false,
+      "match_about_blank": false
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; img-src 'self' data: blob: https: http:;"
+  }
+}

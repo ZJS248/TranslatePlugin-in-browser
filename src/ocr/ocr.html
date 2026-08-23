@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>图片文字翻译</title>
+  <link rel="stylesheet" href="ocr.css">
+</head>
+<body>
+  <header>
+    <h1>图片文字翻译</h1>
+    <span id="source" class="source"></span>
+  </header>
+
+  <div id="error" class="error hidden"></div>
+
+  <section class="preview" id="previewSection">
+    <img id="preview" alt="待翻译图片">
+  </section>
+
+  <section class="actions">
+    <button id="translate" class="primary">重新识别并翻译</button>
+    <button id="copyOriginal" class="secondary hidden">复制原文</button>
+    <button id="copyTranslated" class="secondary hidden">复制译文</button>
+    <label class="toggle" title="关闭后模型只输出译文，等待时间更短">
+      <input type="checkbox" id="showOriginal" checked />
+      显示原文
+    </label>
+  </section>
+
+  <section id="loading" class="loading hidden">
+    <div class="spinner"></div>
+    <div>正在调用多模态模型识别并翻译图片文字…</div>
+  </section>
+
+  <section id="thinking" class="think hidden">
+    <div class="think-head">🧠 模型思考中…</div>
+    <pre id="thinkingText" class="think-text"></pre>
+  </section>
+
+  <section id="stream" class="stream hidden">
+    <div class="stream-head">⏳ 模型输出中（实时预览）</div>
+    <pre id="streamText" class="stream-text"></pre>
+  </section>
+
+  <section id="resultOriginal" class="result hidden">
+    <h2>识别原文</h2>
+    <pre></pre>
+  </section>
+  <section id="resultTranslated" class="result hidden">
+    <h2>译文</h2>
+    <pre></pre>
+  </section>
+
+  <script src="../utils/hash.js"></script>
+  <script src="../utils/logger.js"></script>
+  <script src="../storage/defaults.js"></script>
+  <script src="ocr.js"></script>
+</body>
+</html>

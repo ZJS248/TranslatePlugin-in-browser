@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>网页 AI 翻译助手 - 设置</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>网页 AI 翻译助手设置</h1>
+      <div class="actions">
+        <button id="test" class="secondary">测试 API 连接</button>
+        <button id="save" class="primary">保存设置</button>
+      </div>
+    </header>
+
+    <div id="status" class="status hidden"></div>
+
+    <section>
+      <h2>API</h2>
+      <div class="grid">
+        <label>Base URL
+          <input id="baseUrl" type="text" spellcheck="false" placeholder="http://127.0.0.1:11434/v1">
+          <small>OpenAI-compatible 地址，例如 http://127.0.0.1:11434/v1 或 https://api.openai.com/v1</small>
+        </label>
+        <label>API Key
+          <input id="apiKey" type="password" autocomplete="off" placeholder="可选，本地模型可留空">
+          <small>仅保存在 chrome.storage.local，只在 background 中使用，网页读不到。</small>
+        </label>
+        <label>Model
+          <input id="model" type="text" spellcheck="false" placeholder="qwen3.5:9b">
+        </label>
+        <label>Vision / OCR Model
+          <input id="visionModel" type="text" spellcheck="false" placeholder="留空则使用上面的 Model">
+          <small>图片文字翻译使用多模态能力；模型需支持 image_url 输入。</small>
+        </label>
+      </div>
+    </section>
+
+    <section>
+      <h2>Generation</h2>
+      <div class="grid">
+        <label>Temperature
+          <input id="temperature" type="number" min="0" max="2" step="0.1">
+        </label>
+        <label>Max Tokens
+          <input id="maxTokens" type="number" min="1" step="1">
+        </label>
+        <label>模型思考（Thinking）
+          <select id="thinkingMode">
+            <optgroup label="关闭思考 —— 不输出思维链，翻译更快">
+              <option value="off_auto">关闭 · 自动识别厂商（推荐）</option>
+              <option value="off_enable_thinking">关闭 · Qwen / vLLM / SGLang</option>
+              <option value="off_thinking">关闭 · GLM / Kimi</option>
+              <option value="off_chat_template_kwargs">关闭 · llama.cpp server</option>
+              <option value="off_reasoning_effort">关闭 · OpenAI o 系 / GPT-5</option>
+              <option value="off_none">关闭 · 不发任何参数（交给服务端默认）</option>
+            </optgroup>
+            <optgroup label="允许思考 —— 先推理再翻译，更慢但可能更准">
+              <option value="on_auto">允许 · 自动识别厂商</option>
+              <option value="on_enable_thinking">允许 · Qwen / vLLM / SGLang</option>
+              <option value="on_thinking">允许 · GLM / Kimi</option>
+              <option value="on_chat_template_kwargs">允许 · llama.cpp server</option>
+              <option value="on_reasoning_effort">允许 · OpenAI o 系 / GPT-5</option>
+            </optgroup>
+          </select>
+        </label>
+        <p id="thinkingPreview" class="hint">填写模型名后，这里会显示当前组合实际发送的参数。</p>
+        <label>Streaming
+          <select id="streaming">
+            <option value="true">开启（SSE 实时替换）</option>
+            <option value="false">关闭（整批返回）</option>
+          </select>
+        </label>
+      </div>
+      <label class="block">System Prompt
+        <textarea id="systemPrompt" rows="6" placeholder="留空使用内置翻译 Prompt。自定义内容会追加强制 JSONL 输出格式。"></textarea>
+      </label>
+    </section>
+
+    <section>
+      <h2>Translation</h2>
+      <div class="grid">
+        <label>目标语言
+          <input id="targetLanguage" type="text" placeholder="简体中文">
+        </label>
+        <label>Batch Size（每批片段数）
+          <input id="batchSize" type="number" min="1" max="200" step="1">
+        </label>
+        <label>最大并发数
+          <input id="maxConcurrency" type="number" min="1" max="8" step="1">
+          <small>默认 2~4。并发过高会打爆本地模型。</small>
+        </label>
+        <label>单次请求最大文本长度（字符）
+          <input id="maxTextLength" type="number" min="200" max="100000" step="100">
+        </label>
+        <label>请求超时（毫秒）
+          <input id="timeoutMs" type="number" min="5000" max="900000" step="1000">
+        </label>
+      </div>
+    </section>
+
+    <section>
+      <h2>Behavior</h2>
+      <div class="grid">
+        <label>自动翻译新增内容
+          <select id="autoTranslateNew">
+            <option value="true">开启（页面加载后自动翻译可见新内容）</option>
+            <option value="false">关闭（点击“翻译当前网页”后开始）</option>
+          </select>
+        </label>
+        <label>自动翻译动态 DOM
+          <select id="autoTranslateDynamic">
+            <option value="true">开启（翻译会话中自动翻译新插入/展开的节点）</option>
+            <option value="false">关闭（仅扫描，等待手动再次翻译）</option>
+          </select>
+        </label>
+        <label>默认显示
+          <select id="defaultView">
+            <option value="translated">译文（有缓存时直接显示）</option>
+            <option value="original">原文</option>
+          </select>
+        </label>
+        <label>翻译 &lt;code&gt; 代码块
+          <select id="translateCode">
+            <option value="false">不翻译</option>
+            <option value="true">翻译</option>
+          </select>
+        </label>
+        <label>翻译 &lt;pre&gt; 预格式化文本
+          <select id="translatePre">
+            <option value="false">不翻译</option>
+            <option value="true">翻译</option>
+          </select>
+        </label>
+        <label>Debug 日志
+          <select id="debug">
+            <option value="false">关闭</option>
+            <option value="true">开启</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section>
+      <h2>Cache</h2>
+      <div class="grid">
+        <label>启用翻译缓存
+          <select id="cacheEnabled">
+            <option value="true">开启（IndexedDB）</option>
+            <option value="false">关闭</option>
+          </select>
+        </label>
+        <label>缓存统计
+          <span id="cacheStats" class="readonly">读取中…</span>
+        </label>
+      </div>
+      <div class="row">
+        <button id="clearDomain" class="danger">清除当前网站缓存</button>
+        <button id="clearAll" class="danger">清除全部缓存</button>
+      </div>
+      <p class="hint">缓存按“规范化页面 URL + 原文 hash + 节点指纹”存储。原文变化后不会错误套用旧译文。</p>
+    </section>
+
+    <footer>
+      <span>API Key 只存在于 background Service Worker。</span>
+      <button id="reset" class="link">恢复默认设置</button>
+    </footer>
+  </div>
+
+  <script src="../utils/hash.js"></script>
+  <script src="../utils/logger.js"></script>
+  <script src="../storage/defaults.js"></script>
+  <script src="../translation/prompts.js"></script>
+  <script src="../translation/api-client.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

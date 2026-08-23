@@ -1,0 +1,27 @@
+# ---- 浏览器测试 profile / 运行时痕迹（勿提交） ----
+.chrome-test-profile/
+.edge-test-profile/
+.edge-test-profile.pid
+.edge-test-profile-err.log
+.edge-test-profile-out.log
+
+# ---- 调试日志（API 原始流 / 会话转储） ----
+202608222333.44.log
+log.json
+*.log
+
+# ---- Node ----
+node_modules/
+.npm/
+package-lock.json
+
+# ---- 编辑器 / 系统 ----
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+Desktop.ini
+
+# ---- 其他本地残留 ----
+tmp-diag/
+*.tmp

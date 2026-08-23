@@ -1,0 +1,18 @@
+{
+  "name": "ai-page-translator-extension",
+  "version": "1.0.0",
+  "private": true,
+  "description": "网页 AI 翻译浏览器扩展（Manifest V3，OpenAI-compatible API）",
+  "scripts": {
+    "build": "node tools/build.js",
+    "validate": "node tools/validate-extension.js",
+    "test:unit": "node tests/run-unit-tests.js",
+    "test:integration": "node tests/run-integration-test.js",
+    "test:large": "node tests/run-large-page-test.js",
+    "test:youtube": "node tests/run-live-sites-test.js youtube 20",
+    "test:asmr": "node tests/run-live-sites-test.js asmr 24"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

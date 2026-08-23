@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Integration Test Page</title>
+</head>
+<body>
+  <h1 id="title">Visible title</h1>
+  <p id="para">Hello world</p>
+  <p id="tech"><code>const x = 1;</code> <span id="span2">This is a test</span></p>
+  <pre id="pre">Preformatted text should stay</pre>
+  <a id="link" href="/link">Buy now</a>
+  <button id="btn">Click me</button>
+  <img id="img" src="/test-img.png" alt="Test Image">
+  <div id="hidden" style="display:none">Hidden comment</div>
+  <button id="showHidden">显示隐藏</button>
+  <div id="dynamic"></div>
+  <button id="addComment">添加评论</button>
+  <div id="react"></div>
+  <button id="replaceText">修改已翻译文本</button>
+  <p id="email">user@example.com</p>
+  <p id="url">https://example.com/x</p>
+  <p id="number">12345</p>
+  <script>
+    let c = 0;
+    document.getElementById('addComment').addEventListener('click', () => {
+      c += 1;
+      const p = document.createElement('p');
+      p.className = 'comment';
+      p.textContent = 'Dynamic comment ' + (c === 1 ? 'one' : 'two');
+      document.getElementById('dynamic').appendChild(p);
+    });
+    document.getElementById('showHidden').addEventListener('click', () => {
+      document.getElementById('hidden').style.display = 'block';
+    });
+    let changed = 0;
+    document.getElementById('replaceText').addEventListener('click', () => {
+      changed += 1;
+      document.getElementById('react').textContent = changed === 1 ? 'This is a product title' : 'Replaced text';
+    });
+  </script>
+</body>
+</html>

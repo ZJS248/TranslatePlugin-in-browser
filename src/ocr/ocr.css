@@ -1,0 +1,44 @@
+:root { --primary:#0b57d0; --danger:#b3261e; --border:#e2e5ea; --muted:#68707c; }
+* { box-sizing:border-box; margin:0; padding:0; }
+body { font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; background:#f8f9fb; color:#171c26; font-size:16px; padding:16px; min-width:420px; }
+header { margin-bottom:12px; }
+h1 { font-size:20px; }
+.source { color:var(--muted); font-size:12px; word-break:break-all; }
+.preview { background:#fff; border:1px solid var(--border); border-radius:12px; padding:10px; margin-bottom:12px; text-align:center; max-height:340px; overflow:auto; }
+.preview img { max-width:100%; border-radius:8px; }
+.actions { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+.toggle { display:inline-flex; align-items:center; gap:6px; padding:9px 12px; border:1px solid #ccd2db; border-radius:9px; background:#fff; cursor:pointer; font-size:15px; color:#374151; user-select:none; }
+.toggle input { accent-color:var(--primary); margin:0; width:18px; height:18px; }
+button { border:1px solid #ccd2db; background:#fff; padding:10px 16px; border-radius:9px; cursor:pointer; font:inherit; }
+button.primary { background:var(--primary); border-color:var(--primary); color:#fff; font-weight:600; }
+button.secondary { color:var(--primary); border-color:var(--primary); }
+.error { background:#fce8e6; color:var(--danger); border:1px solid #f2b8b5; border-radius:10px; padding:10px 12px; margin-bottom:12px; white-space:pre-wrap; }
+.loading { display:flex; align-items:center; gap:10px; color:var(--primary); padding:14px 0; }
+.spinner { width:20px; height:20px; border:3px solid #b6cdf5; border-top-color:var(--primary); border-radius:50%; animation:spin .8s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.result { background:#fff; border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:10px; }
+.result h2 { font-size:15px; color:#1f2937; margin-bottom:6px; }
+.result pre { white-space:pre-wrap; word-break:break-word; font:15px/1.65 system-ui,-apple-system,sans-serif; max-height:260px; overflow:auto; }
+.hidden { display:none !important; }
+
+/* ---- 流式预览区：模型输出过程的实时展示，避免"挂起无响应"观感 ---- */
+.think { background:#fffaf0; border:1px solid #f0e2c4; border-radius:12px; padding:12px; margin-bottom:0; flex:0 1 auto; min-height:0; display:flex; flex-direction:column; }
+.think-head { font-size:14px; color:#8a6d1a; font-weight:600; margin-bottom:6px; flex:0 0 auto; }
+.think-text { white-space:pre-wrap; word-break:break-word; font:14px/1.6 ui-monospace,Consolas,monospace; color:#7a6a45; max-height:180px; overflow:auto; flex:1 1 auto; min-height:0; }
+.stream { background:#eef6ff; border:1px solid #cfe4fb; border-radius:12px; padding:12px; margin-bottom:0; flex:1 1 0; min-height:0; display:flex; flex-direction:column; }
+.stream-head { font-size:14px; color:#0b57d0; font-weight:600; margin-bottom:6px; flex:0 0 auto; }
+.stream-text { white-space:pre-wrap; word-break:break-word; font:15px/1.65 system-ui,-apple-system,sans-serif; color:#0b2545; flex:1 1 auto; min-height:0; overflow:auto; }
+
+/* ---- 弹窗拉伸自适应：整页纵向 flex，结果区按剩余高度伸缩 ---- */
+html, body { height: 100%; }
+body { display:flex; flex-direction:column; height:100vh; gap:12px; padding:16px; }
+header { margin-bottom:0; flex:0 0 auto; }
+.error { margin-bottom:0; flex:0 0 auto; }
+.preview { margin-bottom:0; flex:0 1 auto; min-height:100px; max-height:min(340px,42vh); }
+.actions { margin-bottom:0; flex:0 0 auto; }
+.loading { padding:6px 0; flex:0 0 auto; }
+.result { margin-bottom:0; display:flex; flex-direction:column; flex:1 1 0; min-height:120px; }
+#resultOriginal { flex:1 1 0; }
+#resultTranslated { flex:1.5 1 0; } /* 译文区拿更多高度 */
+.result h2 { flex:0 0 auto; }
+.result pre { flex:1 1 auto; min-height:0; max-height:none; overflow:auto; }
